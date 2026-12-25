@@ -1,0 +1,40 @@
+
+name: Build Parallel DC Android ARM64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source
+        run: unzip -q parallel-dc-master.zip -d source
+
+      - name: Build ARM64
+        run: |
+          cd source/parallel-dc-master/jni
+          "$ANDROID_NDK_LATEST_HOME/ndk-build" \
+            APP_ABI=arm64-v8a \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=Android.mk \
+            NDK_APPLICATION_MK=Application.mk \
+            -j2
+
+      - name: Find and package library
+        run: |
+          find source/parallel-dc-master/jni -name 'libretro.so' -print
+          mkdir -p output
+          find source/parallel-dc-master/jni -name 'libretro.so' -exec cp {} output/parallel_dc_libretro_android.so \;
+          test -s output/parallel_dc_libretro_android.so
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Parallel-DC-Android-ARM64
+          path: output/parallel_dc_libretro_android.so
+          if-no-files-found: error
