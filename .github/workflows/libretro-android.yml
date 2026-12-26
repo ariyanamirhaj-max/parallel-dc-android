@@ -1,0 +1,51 @@
+
+name: Flycast Libretro Android ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Flycast
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager "ndk;29.0.14206865"
+
+      - name: Configure Flycast
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/29.0.14206865/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-21 \
+            -DANDROID_STL=c++_static \
+            -DANDROID_WEAK_API_DEFS=ON \
+            -DLIBRETRO=ON \
+            -DUSE_OPENMP=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile Libretro Core
+        run: |
+          cmake --build build --target flycast_libretro --config Release --parallel 2
+
+      - name: Upload Core
+        uses: actions/upload-artifact@v7
+        with:
+          name: Flycast-Libretro-Android-ARM64
+          path: build/flycast_libretro.so
+          if-no-files-found: error
